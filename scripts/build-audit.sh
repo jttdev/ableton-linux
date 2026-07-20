@@ -125,6 +125,7 @@ FINGERPRINTS='
 0039|ascii|lib/wine/x86_64-unix/winex11.so|is mapped, refusing to make it managed
 pipeasio/0001|ascii|lib/wine/x86_64-unix/pipeasio64.dll.so|pipeasio-clamp-sample-rate
 pipeasio/0002|ascii|lib/wine/x86_64-unix/pipeasio64.dll.so|pipeasio-midi-timebase
+0040|wide|lib/wine/x86_64-windows/dxgi.dll|__wine_dcomp_unlayered
 '
 # pipeasio's code is in the unix .so; the PE pipeasio64.dll is a codeless fake module.
 STAMP_ONLY='
@@ -154,6 +155,7 @@ STAMP_ONLY='
 0030|literal __wine_dcomp_swapchain pre-exists in base — not distinctive
 0034|logic-only (XdndStatus reply flush; adds no string literal)
 0037|logic-only (MWM_FUNC_CLOSE advertised unconditionally; adds no string literal)
+0041|logic-only (server: ancestor visible-region clip for adopted dcomp targets; no string literal)
 '
 wide_pattern() {  # ascii string -> PCRE matching its UTF-16LE bytes
     printf '%s' "$1" | od -An -v -tx1 | tr -d '\n' | tr -s ' ' ' ' \
