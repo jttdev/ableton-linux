@@ -1,0 +1,70 @@
+From 5f688c3d4b65475c99dfd9d2f1c5ae48807deb68 Mon Sep 17 00:00:00 2001
+From: Janosch Tepesch <janosch@tepesch.dev>
+Date: Thu, 23 Jul 2026 19:08:07 +0200
+Subject: [PATCH] dxgi: skip reblits into dcomp targets with a hidden ancestor
+ chain
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Live closes its Learn View by reparenting the WebView2 window chain under
+a hidden AbletonWebViewHelperWindow and parking the browser stack for
+reuse: the composition swapchain and the Intermediate D3D Window survive
+(the target stays WS_VISIBLE at the old 907x1523 pane size, every
+ancestor hidden). Reblit liveness is signalled by teardown only — no
+Release, no NCDESTROY — so the 200 ms idle reblit keeps stamping the
+last comp buffer into the host toplevel's surface at the stale pane
+offset forever, alternating with Live's ~50 Hz presents: steady flicker
+in the dead pane rect (XDamage: 906x1523 damage at the old offset, 5 Hz,
+from the GPU process; +dxgi trace: 'Re-blit #400 ... reason=timer-idle'
+continuing minutes after the close).
+
+Gate dcomp_reblit_comp_buffer on IsWindowVisible(): it walks the
+ancestor chain, so a parked target reports FALSE while an open pane
+(whole chain WS_VISIBLE) keeps the steady reblit that pins its composite
+above the sibling software frame; minimized hosts keep WS_VISIBLE so
+minimize/restore is unaffected. WM_PAINT needs no gate (hidden windows
+receive none — confirmed in trace). The timer keeps running and reblits
+resume by themselves when Live reparents the pane back in on reopen.
+---
+ dlls/dxgi/factory.c | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/dlls/dxgi/factory.c b/dlls/dxgi/factory.c
+index 3475167..30e26e3 100644
+--- a/dlls/dxgi/factory.c
++++ b/dlls/dxgi/factory.c
+@@ -486,6 +486,30 @@ static void dcomp_reblit_comp_buffer(HWND hwnd, const char *reason)
+     HDC comp_dc = (HDC)GetPropW(hwnd, L"__wine_dcomp_comp_dc");
+     LPARAM dims = (LPARAM)GetPropW(hwnd, L"__wine_dcomp_comp_size");
+ 
++    /* Parked targets must not be re-blitted. When the host app closes a
++     * WebView2 pane it can keep the whole browser stack alive for reuse:
++     * Live reparents the pane chain under a hidden helper toplevel, and
++     * Chromium keeps the swapchain and the target window (still WS_VISIBLE,
++     * old size) — so teardown, the only reblit-liveness signal, never fires,
++     * and the timer keeps stamping the last comp buffer into the old host
++     * surface region at the reblit cadence, fighting the app's own repaints
++     * (steady flicker in the dead pane rect, XDamage-verified 5 Hz).
++     * IsWindowVisible() walks the ancestor chain: a parked target reports
++     * FALSE, an open pane (whole chain WS_VISIBLE) keeps the steady reblit
++     * that pins its composite above the sibling software frame. Minimized
++     * host windows stay TRUE (WS_VISIBLE is not cleared by iconization), so
++     * minimize/restore behavior is unchanged. The timer keeps running;
++     * reblits resume by themselves when the pane is reparented back and
++     * shown. */
++    if (!IsWindowVisible(hwnd))
++    {
++        static unsigned int hidden_count;
++        ++hidden_count;
++        if (hidden_count <= 3 || !(hidden_count % 500))
++            FIXME("Re-blit skipped (hidden ancestry): hwnd %p reason=%s.\n", hwnd, reason);
++        return;
++    }
++
+     if (comp_dc && dims)
+     {
+         unsigned int w = LOWORD(dims);
+-- 
+2.53.0
+
