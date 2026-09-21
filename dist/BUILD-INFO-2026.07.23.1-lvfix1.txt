@@ -1,0 +1,18 @@
+dist-version: 2026.07.23.1-lvfix1
+wine:         wine-11.11
+base:         giang17/wine d2d1-dcomp-11.11 @ 7ea0c8b7
+prefix:       /opt/wine-d2d1-nspa-11.11 (configure-time only; tarball is relocatable, see relocation gate)
+patches:      45
+wine-patches: 43
+pipeasio-patches: 2
+patch-head:   5a610c7b77a3dc664a9e2eddfb8fd0da2abb9f67
+patch-stack:  0da4c7a01f5d3ace76f3fd9cb6b2d2942bb6610f8810943dbd41df8755aeaaf7
+pipeasio:     1.2.2
+pipewire-floor: 0.3.56 (pw_context_get_data_loop, pw_data_loop_set_thread_utils)
+ntsync:       yes (vendored linux/ntsync.h 006437ee52a3e04f921df77081eb5c21c44c71f598b10ac534c6ef9e78296262)
+libusb-pe:    3501584716853ffeb53ae2a4a2ac6a89bfdcda321812b6053f12e6c136b68792
+libusb-unix:  78d08809fb95d0c2cfd8a118e854a1350e54980023c31df1a75d3e1212ba5acb
+portal-unix:  009a6125f727b01080b3401ce1530c1d2e0bfc1aba6560ba7b30720187e64ced
+pipeasio-pe:  9143f186c90faedd9220752d57c201871e3b864cf4bbd0097e3ad6f8e1ac6794
+pipeasio-unix: c9a035476c39d15f3958e846b75760567f2b15d16935dbdba32cfa79a7c7b6dd
+built-on:     Ubuntu 22.04 (glibc 2.35)

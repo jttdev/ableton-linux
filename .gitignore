@@ -41,3 +41,6 @@ m4l-hang-*/
 # bytecode from tools/m4l-font-audit.py
 __pycache__/
 *.pyc
+
+# capture output from tools/hwndspy.c
+hwndspy.txt
